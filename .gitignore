@@ -1,0 +1,15 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Uploaded visitor photos & runtime logs (privacy!)
+uploads/*
+!uploads/.htaccess
+logs/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
