@@ -1,0 +1,8 @@
+# Design Assumptions & Requirement Gap Decisions (PHP + MySQL)
+
+1. **Returning Visitor Identification:** Uses a 3-layer approach — browser `localStorage` token for same-device recognition, deterministic `HMAC-SHA256(APP_SECRET, normalized_email)` for cross-device matching without false same-name collisions, and a short `VIS-XXXXXX` Visitor Code.
+2. **Privacy & Consent:** Requires explicit informed consent (`consent_accepted=true`), records grants and revocations in `consent_logs`, strips EXIF/GPS metadata via PHP GD re-encoding after applying `exif_read_data` orientation, blocks direct access to `uploads/` via `.htaccess`, and never returns emails/tokens to `tv.php`.
+3. **Slideshow Playback & Returning Memories:** Default slide duration is `8` seconds (configurable in `.env` or `admin.php`). New uploads trigger an immediate `enqueue` event in `slideshow_events`; returning visitors' new photos play first followed by up to `5` previous approved photos (`Returning Memory`).
+4. **Validation & Upload Limits:** Enforces JPEG/PNG/WebP magic-byte signatures, `getimagesizefromstring()`, max `5 MB` per file, max `5` files per batch, and max `6000px` dimensions (blocking SVG XSS and spoofed filenames).
+5. **Concurrent Multi-Visitor Uploads:** Uses MySQL InnoDB row-level transactions (`FOR UPDATE` + `beginTransaction()`), atomic UUID temp-file writes, and round-robin `interleave_slides_by_visitor()` so simultaneous uploaders never overwrite files or starve each other on the TV.
+6. **TV Sync Transport in PHP:** Uses lightweight versioned polling (`api/events.php?since=<id>`) every `1.5s` instead of long-lived PHP SSE loops, preventing worker starvation on Apache and deadlocks on single-threaded `php -S`.
